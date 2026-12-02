@@ -2,6 +2,8 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+- Restrict the `io` argument of `print(pd::ParamDict, io)` to `IO`, so that loading ClimaParams
+  does not invalidate compiled `print` methods of other packages.
 
 v1.3.14
 -------

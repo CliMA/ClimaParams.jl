@@ -726,7 +726,7 @@ function create_toml_dict(
 end
 
 """
-    print(pd::ParamDict, io = stdout)
+    print(pd::ParamDict, io::IO = stdout)
 
 Print the full contents of `pd`, including all metadata, as TOML.
 
@@ -737,7 +737,7 @@ deliberately no `print(io::IO, pd)` method: defining one would also capture
 
 Use [`write_log_file`](@ref) to write only the parameters that were used.
 """
-Base.print(td::ParamDict, io = stdout) = TOML.print(io, td.data)
+Base.print(td::ParamDict, io::IO = stdout) = TOML.print(io, td.data)
 
 """
     show(io::IO, pd::ParamDict)
