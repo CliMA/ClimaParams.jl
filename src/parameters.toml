@@ -3378,7 +3378,7 @@ type = "float"
 description = "Ratio of stem nitrogen to top leaf nitrogen (unitless)."
 
 [relative_contribution_factor]
-value = 0.25
+value = 0.3
 type = "float"
 description = "Factor of relative contribution for growth respiration, Rgrowth (unitless)."
 
@@ -3497,22 +3497,22 @@ type = "float"
 description = "Pre-exponential factor for soil CO₂ model (kg C m⁻³ s⁻¹). Source: Davidson et al. (2011), DOI: 10.1111/j.1365-2486.2011.02546.x."
 
 [soilCO2_activation_energy]
-value = 61e3
+value = 19.8e3
 type = "float"
 description = "Activation energy for soil CO₂ model (J mol⁻¹). Source: Davidson et al. (2011), DOI: 10.1111/j.1365-2486.2011.02546.x."
 
 [michaelis_constant]
-value = 5e-3
+value = 0.7
 type = "float"
 description = "Michaelis constant (kg C m⁻³). Source: Davidson et al. (2011), DOI: 10.1111/j.1365-2486.2011.02546.x."
 
 [O2_michaelis_constant]
-value = 4e-3
+value = 2.98e-3
 type = "float"
 description = "Michaelis constant for O₂ (m³ m⁻³). Source: Davidson et al. (2011), DOI: 10.1111/j.1365-2486.2011.02546.x."
 
 [O2_volume_fraction]
-value = 0.209
+value = 0.2095
 type = "float"
 description = "Volumetric fraction of O₂ in the soil air (unitless). Source: Davidson et al. (2011), DOI: 10.1111/j.1365-2486.2011.02546.x."
 
@@ -3574,7 +3574,7 @@ type = "float"
 description = "The reference temperature for adjusting soil hydraulic conductivity (K)."
 
 [maximum_dry_soil_layer_depth]
-value = 0.015
+value = 2.96e-3
 type = "float"
 description = "Maximum depth of the dry soil layer that can develop under evaporation (m). Source: Shokri and Or (2011), DOI: 10.1029/2010WR010284."
 
@@ -3591,7 +3591,7 @@ type = "float"
 description = "Momentum roughness length for soil (m). Source: CLM5 Technical Note (2020)."
 
 [soil_scalar_roughness_length]
-value = 7e-3
+value = 3.02e-3
 type = "float"
 description = "Scalar roughness length for soil (m), assuming friction velocity $u_*$ of 5 m s⁻¹. Source: CLM5 Technical Note (2020)."
 
@@ -3601,7 +3601,7 @@ type = "float"
 description = "Momentum roughness length for snow (m). Source: CLM5 Technical Note (2020)."
 
 [snow_scalar_roughness_length]
-value = 8e-2
+value = 1e-3
 type = "float"
 description = "Scalar roughness length for snow (m), assuming friction velocity $u_*$ of 5 m s⁻¹. Source: CLM5 Technical Note (2020)."
 
@@ -3648,7 +3648,7 @@ type = "float"
 description = "Volumetric heat capacity of the soil (J m⁻³ K⁻¹). Source: SLIM model, Laguë et al. (2019)."
 
 [critical_snow_water_equivalent]
-value = 0.05
+value = 0.2
 type = "float"
 description = "Critical snow water equivalent ($\\sigma_{SWE}$) at which the surface transitions to fully snow-covered (m). Source: SLIM model, Laguë et al. (2019)."
 
@@ -3717,7 +3717,7 @@ type = "float"
 description = "Typical wavelength of a photon in the Near-Infrared (NIR) band (m)."
 
 [canopy_emissivity]
-value = 0.97
+value = 0.98
 type = "float"
 description = "Emissivity of the canopy (unitless)."
 
