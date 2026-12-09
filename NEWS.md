@@ -9,6 +9,19 @@ v1.3.15
   ocean by Raoult's law.
 - Restrict the `io` argument of `print(pd::ParamDict, io)` to `IO`, so that loading ClimaParams
   does not invalidate compiled `print` methods of other packages.
+- Change the defaults of 10 land parameters to the values in ClimaLand.jl's own default file
+  (`toml/default_parameters.toml`, v1.16.0), so that runs that take them from ClimaParams, such
+  as coupled ClimaCoupler.jl runs, use the ClimaLand values:
+  - `canopy_emissivity`: 0.97 -> 0.98
+  - `critical_snow_water_equivalent`: 0.05 m -> 0.2 m
+  - `maximum_dry_soil_layer_depth`: 0.015 m -> 2.96e-3 m
+  - `michaelis_constant`: 5e-3 kg C m⁻³ -> 0.7 kg C m⁻³
+  - `O2_michaelis_constant`: 4e-3 m³ m⁻³ -> 2.98e-3 m³ m⁻³
+  - `O2_volume_fraction`: 0.209 -> 0.2095
+  - `relative_contribution_factor`: 0.25 -> 0.3
+  - `snow_scalar_roughness_length`: 0.08 m -> 1e-3 m
+  - `soil_scalar_roughness_length`: 7e-3 m -> 3.02e-3 m
+  - `soilCO2_activation_energy`: 61e3 J mol⁻¹ -> 19.8e3 J mol⁻¹
 
 v1.3.14
 -------
