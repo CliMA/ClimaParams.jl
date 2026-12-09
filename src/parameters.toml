@@ -296,6 +296,11 @@ value = 3991.86795711963
 type = "float"
 description = "Specific heat of sea water (J kg⁻¹ K⁻¹)."
 
+[mole_fraction_of_water_in_seawater]
+value = 0.98
+type = "float"
+description = "Mole fraction of water in seawater (unitless). By Raoult's law, it is the ratio of the saturation vapor pressure over seawater to that over pure liquid water. Source: Large and Yeager (2004), DOI: 10.5065/D6KK98Q6."
+
 ## Surface Fluxes
 
 [richardson_critical]
