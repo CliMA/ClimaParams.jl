@@ -2,6 +2,11 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+
+v1.3.15
+-------
+- Add `mole_fraction_of_water_in_seawater` (0.98), which lowers the saturation vapor pressure over the
+  ocean by Raoult's law.
 - Restrict the `io` argument of `print(pd::ParamDict, io)` to `IO`, so that loading ClimaParams
   does not invalidate compiled `print` methods of other packages.
 
