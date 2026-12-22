@@ -92,7 +92,7 @@ end
 
 @testset "Default file: loads at both precisions" begin
     for FT in (Float32, Float64)
-        toml_dict = CP.create_toml_dict(FT)
+        toml_dict = CP.ParamDict(FT)
         # Every entry converts to its declared type without error.
         for name in keys(DEFAULTS)
             @test !isnothing(toml_dict[name])

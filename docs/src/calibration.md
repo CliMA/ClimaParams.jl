@@ -19,35 +19,34 @@ parses nor validates them.
 ## A calibratable parameter
 
 ```TOML
-[entr_coeff]
-value = 0.3
+[prandtl_number_0_grachev]
+value = 0.98
 type = "float"
-description = "Entrainment coefficient for the EDMF updraft (unitless)."
-prior = "Parameterized(Normal(-1.2, 0.4))"
+description = "The turbulent Prandtl number in neutral conditions ($Pr_0$) for the Grachev universal functions (unitless)."
+prior = "Parameterized(Normal(0.0, 0.4))"
 constraint = "bounded_below(0.0)"
 ```
 
 The prior is specified in the *unconstrained* space, and the constraint maps it
 back to the physical space. Here, a normal prior on the unconstrained variable
-combined with `bounded_below(0.0)` gives a log-normal prior on `entr_coeff`
+combined with `bounded_below(0.0)` gives a log-normal prior on `prandtl_number_0_grachev`
 itself, which keeps every ensemble member positive.
 
-Loading this file with ClimaParams.jl yields the value, as always:
+Loading this override with ClimaParams.jl yields the value (preserving `type`
+and `description` from the base default):
 
 ```@example calib
 import ClimaParams as CP
 
 entry = Dict(
-    "entr_coeff" => Dict(
-        "value" => 0.3,
-        "type" => "float",
-        "description" => "Entrainment coefficient for the EDMF updraft (unitless).",
-        "prior" => "Parameterized(Normal(-1.2, 0.4))",
+    "prandtl_number_0_grachev" => Dict(
+        "value" => 0.95,
+        "prior" => "Parameterized(Normal(0.0, 0.4))",
         "constraint" => "bounded_below(0.0)",
     ),
 )
-toml_dict = CP.create_toml_dict(Float64; override_file = entry)
-toml_dict["entr_coeff"]
+toml_dict = CP.ParamDict(Float64; overrides = entry)
+toml_dict["prandtl_number_0_grachev"]
 ```
 
 while EKP reads the same entry to build the prior:
@@ -55,8 +54,8 @@ while EKP reads the same entry to build the prior:
 ```julia
 import EnsembleKalmanProcesses.TOMLInterface as TI
 
-param_dict = TI.get_parameter_values(TI.toml_dict, ["entr_coeff"])
-prior = TI.get_parameter_distribution(param_dict, "entr_coeff")
+param_dict = TI.get_parameter_values(TI.toml_dict, ["prandtl_number_0_grachev"])
+prior = TI.get_parameter_distribution(param_dict, "prandtl_number_0_grachev")
 ```
 
 ## The `prior` field
@@ -76,11 +75,11 @@ accepted, plus one sentinel:
 mean and standard deviation are stated in the units the parameter actually has:
 
 ```TOML
-[entr_coeff]
-value = 0.3
+[prandtl_number_0_grachev]
+value = 0.98
 type = "float"
-description = "Entrainment coefficient for the EDMF updraft (unitless)."
-prior = "constrained_gaussian(entr_coeff, 0.3, 0.15, 0.0, Inf)"
+description = "The turbulent Prandtl number in neutral conditions ($Pr_0$) for the Grachev universal functions (unitless)."
+prior = "constrained_gaussian(prandtl_number_0_grachev, 0.98, 0.2, 0.0, Inf)"
 ```
 
 ## The `constraint` field
@@ -112,11 +111,11 @@ corresponding regularization term in the calibration objective. Setting both is
 an error.
 
 ```TOML
-[entr_coeff]
-value = 0.3
+[prandtl_number_0_grachev]
+value = 0.98
 type = "float"
-description = "Entrainment coefficient for the EDMF updraft (unitless)."
-prior = "constrained_gaussian(entr_coeff, 0.3, 0.15, 0.0, Inf)"
+description = "The turbulent Prandtl number in neutral conditions ($Pr_0$) for the Grachev universal functions (unitless)."
+prior = "constrained_gaussian(prandtl_number_0_grachev, 0.98, 0.2, 0.0, Inf)"
 L2 = 1.0
 ```
 

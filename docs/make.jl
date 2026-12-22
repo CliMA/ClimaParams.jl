@@ -4,8 +4,7 @@ include(joinpath(@__DIR__, "generate_parameter_table.jl"))
 
 pages = Any[
     "Home" => "index.md",
-    "Parameter retrieval" => "param_retrieval.md",
-    "TOML file interface" => "toml.md",
+    "Guide" => "guide.md",
     "Calibration metadata" => "calibration.md",
     "Parameter list" => "parameters.md",
     "Adding and changing parameters" => "contributing.md",

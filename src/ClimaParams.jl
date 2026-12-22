@@ -4,22 +4,23 @@
 Centralized parameter management for the CliMA ecosystem.
 
 `ClimaParams` reads physical constants and tunable model parameters from TOML
-files and returns them as typed Julia values. A default file bundled with the
-package (`src/parameters.toml`) holds the ecosystem-wide values; experiments
-layer override files on top of it.
+files and returns them as typed Julia values. A base default file bundled with
+the package (`src/parameters.toml`) holds shared constants and stable physics
+library defaults; packages layer their own defaults and experiments layer
+overrides on top of it.
 
-The entry point is [`create_toml_dict`](@ref), which returns a
-[`ParamDict`](@ref). Values are read out with [`get_parameter_values`](@ref) or
-by indexing. Every read is recorded, so [`log_parameter_information`](@ref) can
-write a reproducible record of the parameters a simulation used.
+The entry point is [`ParamDict`](@ref). Values are read out with
+[`get_parameter_values`](@ref) or by indexing. Every read is recorded, so
+[`log_parameter_information`](@ref) can write a reproducible record of the
+parameters a simulation used.
 
 # Examples
 
 ```julia
 import ClimaParams as CP
 
-toml_dict = CP.create_toml_dict(Float64)
-params = CP.get_parameter_values(toml_dict, ["gravitational_acceleration"])
+param_dict = CP.ParamDict(Float64)
+params = CP.get_parameter_values(param_dict, ["gravitational_acceleration"])
 params.gravitational_acceleration
 ```
 """
@@ -34,8 +35,7 @@ export float_type,
     get_parameter_values,
     write_log_file,
     log_parameter_information,
-    create_toml_dict,
-    merge_toml_files,
+    merge_parameters,
     get_tagged_parameter_values,
     get_tagged_parameter_names,
     fuzzy_match,
@@ -44,28 +44,61 @@ export float_type,
 const NAMESTYPE =
     Union{AbstractVector{S}, NTuple{N, S} where {N}} where {S <: AbstractString}
 
+const DEFAULT_PARAMS_FILEPATH = joinpath(@__DIR__, "parameters.toml")
+
 """
     ParamDict{FT}
+    ParamDict(FT; defaults = (), overrides = (), base = DEFAULT_PARAMS_FILEPATH)
 
-A parameter dictionary holding the effective set of parameters read from TOML
-files: the defaults merged with any overrides.
+A parameter dictionary holding the effective set of parameters layered from:
 
-`FT` is the floating-point type that `"float"` parameters are converted to. The
-dictionary also tracks which override parameters have been read, which
-[`log_parameter_information`](@ref) uses to catch typos in override files.
+1. `base`: base defaults as a TOML filepath or `AbstractDict` (default: `src/parameters.toml`).
+2. `defaults`: package default TOML path(s) or `AbstractDict`(s). Duplicate keys across
+   `base` and `defaults` throw an error; use [`merge_parameters`](@ref) with `override = true`
+   for intentional dependency overrides.
+3. `overrides`: ordered experiment/calibration TOML path(s) or `AbstractDict`(s). Later
+   entries override earlier ones per attribute, unknown keys throw an error, and only this
+   layer populates `override_dict`.
 
-Construct one with [`create_toml_dict`](@ref) rather than calling the inner
-constructor directly.
+`FT` is the floating-point type that `"float"` parameters are converted to.
 
 # Fields
 - `data::Dict`: The main dictionary holding the complete, merged set of parameter values and their metadata.
-- `override_dict::Union{Nothing, Dict}`: A dictionary containing only the parameters from an override file, used for tracking purposes. Is `nothing` if no override file was provided.
+- `override_dict::Union{Nothing, Dict}`: A dictionary containing only parameters from `overrides`, used for usage tracking. Is `nothing` when no overrides are provided.
 """
 struct ParamDict{FT}
     "The main dictionary holding the complete, merged set of parameter values and their metadata."
     data::Dict
-    "A dictionary containing only the parameters from an override file, used for tracking purposes. Is `nothing` if no override file was provided."
+    "A dictionary containing only parameters from `overrides`, used for usage tracking. Is `nothing` when no overrides are provided."
     override_dict::Union{Nothing, Dict}
+end
+
+# Wrap a single filepath or Dict before iterating (both are iterable in Julia).
+_as_iterable(::Nothing) = ()
+_as_iterable(x::Union{AbstractString, AbstractDict}) = (x,)
+_as_iterable(xs) = xs
+
+function ParamDict(
+    ::Type{FT};
+    defaults = (),
+    overrides = (),
+    base::Union{AbstractString, AbstractDict} = DEFAULT_PARAMS_FILEPATH,
+) where {FT <: AbstractFloat}
+    data = merge_parameters(
+        Iterators.flatten(((base,), _as_iterable(defaults)));
+        override = false,
+    )
+    merged_overrides = merge_parameters(_as_iterable(overrides); override = true)
+    isempty(merged_overrides) && return ParamDict{FT}(data, nothing)
+
+    unknown = setdiff(keys(merged_overrides), keys(data))
+    isempty(unknown) || error(
+        "Unknown override parameter(s): $(join(sort!(collect(unknown)), ", ")).",
+    )
+    for (name, entry) in merged_overrides
+        merge!(data[name], deepcopy(entry))
+    end
+    return ParamDict{FT}(data, merged_overrides)
 end
 
 """
@@ -79,8 +112,8 @@ hard-coding a float type.
 # Examples
 
 ```julia
-toml_dict = CP.create_toml_dict(Float32)
-CP.float_type(toml_dict)  # Float32
+param_dict = CP.ParamDict(Float32)
+CP.float_type(param_dict)  # Float32
 ```
 """
 float_type(::ParamDict{FT}) where {FT} = FT
@@ -118,8 +151,8 @@ The parameter's value, cast to the type given by its `type` metadata (e.g.
 # Examples
 
 ```julia
-toml_dict = CP.create_toml_dict(Float64)
-toml_dict["planet_radius"]  # 6.371e6
+param_dict = CP.ParamDict(Float64)
+param_dict["planet_radius"]  # 6.371e6
 ```
 
 See also [`get_parameter_values`](@ref).
@@ -416,34 +449,39 @@ function create_parameter_struct(
     )
 end
 
+# Read a TOML file or copy an AbstractDict into `Dict{String, Any}` entries so
+# caller dicts are not mutated and narrow-eltype dicts (e.g. `Dict{String, String}`)
+# can store `"used_in" => Vector{String}` during usage logging.
+_read_parameters(path::AbstractString) = TOML.parsefile(path)
+_read_parameters(dict::AbstractDict) = Dict{String, Any}(
+    String(k) =>
+        Dict{String, Any}(String(ak) => deepcopy(av) for (ak, av) in v) for
+    (k, v) in dict
+)
+
 """
-    merge_toml_files(filepaths; override::Bool=false)
+    merge_parameters(layers; override::Bool = false)
 
-Parse and merge multiple TOML files into a single dictionary.
+Parse and merge parameter `layers` (an iterable of TOML file paths or `AbstractDict`s)
+into a `Dict{String, Any}`.
 
-# Arguments
-- `filepaths`: An iterable of strings, where each string is a path to a TOML file.
-- `override::Bool`: If `false` (the default), an error is thrown for duplicate parameter entries across files. If `true`, a warning is issued and later files in the `filepaths` list will overwrite earlier entries.
-
-# Returns
-- `Dict{String, Any}`: A dictionary containing the merged data from all TOML files.
+When `override = false` (default), any duplicate parameter key throws an error.
+When `override = true`, later layers merge per-attribute into earlier entries so
+partial overrides preserve existing metadata such as `type` and `description`.
 """
-function merge_toml_files(filepaths; override = false)
-    merged_dict = Dict{String, Any}()
-    for filepath in filepaths
-        toml_data = TOML.parsefile(filepath)
-        for (table_name, table_data) in toml_data
-            if haskey(merged_dict, table_name)
-                override || error("Duplicate TOML entry: $table_name")
-                @warn """
-'$table_name' is being overwritten by '$filepath'
-Current entry: $(merged_dict[table_name]["type"])($(merged_dict[table_name]["value"]))
-New entry: $(table_data["type"])($(table_data["value"]))"""
+function merge_parameters(layers; override::Bool = false)
+    merged = Dict{String, Any}()
+    for layer in layers
+        for (name, entry) in _read_parameters(layer)
+            if haskey(merged, name)
+                override || error("Duplicate parameter entry: `$name`.")
+                merge!(merged[name], entry)
+            else
+                merged[name] = entry
             end
         end
-        merge!(merged_dict, toml_data)
     end
-    return merged_dict
+    return merged
 end
 
 """
@@ -533,8 +571,8 @@ Save all *used* parameters to a TOML file at `filepath`.
 
 Only parameters that have been logged with [`log_component!`](@ref) are written,
 so the result is a record of the parameters an experiment read. The
-file is itself a valid parameter file and can be passed back as an
-`override_file` to reproduce the run.
+file is itself a valid parameter file and can be passed back as `overrides`
+to reproduce the run.
 
 # Arguments
 - `pd`: The parameter dictionary containing usage logs.
@@ -574,9 +612,9 @@ constructed and before the run starts.
 # Examples
 
 ```julia
-toml_dict = CP.create_toml_dict(Float64; override_file = "my_experiment.toml")
+param_dict = CP.ParamDict(Float64; overrides = "my_experiment.toml")
 # ... construct parameter structs ...
-CP.log_parameter_information(toml_dict, "parameter_log.toml")
+CP.log_parameter_information(param_dict, "parameter_log.toml")
 ```
 """
 function log_parameter_information(
@@ -588,141 +626,6 @@ function log_parameter_information(
     write_log_file(pd, filepath)
     #[2.] send warnings or errors if parameters were not used
     check_override_parameter_usage(pd, strict)
-end
-
-"""
-    merge_override_default_values(override_toml_dict, default_toml_dict)
-
-Merge two `ParamDict` objects, with entries from `override_toml_dict` taking
-precedence over those in `default_toml_dict`.
-
-Merging is per-attribute: an override that sets only `value` keeps the
-`description` and any other metadata from the default entry.
-
-Called from [`create_toml_dict`](@ref).
-"""
-function merge_override_default_values(
-    override_toml_dict::ParamDict{FT},
-    default_toml_dict::ParamDict{FT},
-) where {FT}
-    data = default_toml_dict.data
-    override_dict = override_toml_dict.override_dict
-    for (key, val) in override_toml_dict.data
-        if !(key in keys(data))
-            data[key] = val
-        else
-            for (kkey, vval) in val # as val is a Dict too
-                data[key][kkey] = vval
-            end
-        end
-    end
-    return ParamDict{FT}(data, override_dict)
-end
-
-"""
-    create_toml_dict(
-        FT;
-        override_file::Union{String, Dict, Nothing}=nothing,
-        default_file::Union{String, Dict}="parameters.toml",
-    )
-
-Create a `ParamDict{FT}` by reading and merging default and override parameter
-sources.
-
-This is the main entry point for constructing a parameter dictionary. It reads
-`default_file` and, optionally, `override_file`, with parameters from the
-override file taking precedence. Either source may be a file path or an
-already-parsed Julia `Dict`.
-
-# Arguments
-- `FT`: The floating-point type used for all `"float"` parameters.
-
-# Keyword Arguments
-- `override_file = nothing`: Path to a TOML file, or a `Dict`, of override parameters.
-- `default_file`: Path to the default TOML file, or a `Dict`, of default
-  parameters. Defaults to the `parameters.toml` file bundled with the package.
-
-# Returns
-A `ParamDict{FT}` containing the merged and typed parameters.
-
-# Examples
-
-```julia
-toml_dict = CP.create_toml_dict(Float64)
-
-toml_dict = CP.create_toml_dict(
-    Float32;
-    override_file = joinpath(@__DIR__, "my_experiment.toml"),
-)
-```
-"""
-function create_toml_dict(
-    ::Type{FT};
-    override_file::Union{Nothing, String, Dict} = nothing,
-    default_file::Union{String, Dict} = joinpath(@__DIR__, "parameters.toml"),
-) where {FT <: AbstractFloat}
-
-    default_dict =
-        default_file isa String ? TOML.parsefile(default_file) : default_file
-    default_toml_dict = ParamDict{FT}(default_dict, nothing)
-    isnothing(override_file) && return default_toml_dict
-
-    override_dict =
-        override_file isa String ? TOML.parsefile(override_file) : override_file
-    override_toml_dict = ParamDict{FT}(override_dict, override_dict)
-
-    return merge_override_default_values(override_toml_dict, default_toml_dict)
-end
-
-"""
-    create_toml_dict(
-        ::Type{FT},
-        override_files::String...;
-        default_file::Union{String, Dict} = joinpath(@__DIR__, "parameters.toml"),
-    )
-
-Create a `ParamDict{FT}` from the default file and any number of override files,
-given as positional arguments.
-
-The override files are merged in the order given, so a parameter set in more
-than one file takes its value from the last file that defines it; each such
-duplicate raises a warning. The merged result then overrides `default_file`.
-
-# Arguments
-- `FT`: The floating-point type used for all `"float"` parameters.
-- `override_files`: Paths to TOML files. Each path must end in `.toml`. Unlike
-  the single-file method, this method does not accept `Dict`s; merge them
-  yourself and pass the result as `override_file`.
-
-# Keyword Arguments
-- `default_file`: Path to the default TOML file, or a `Dict`, of default
-  parameters. Defaults to the `parameters.toml` file bundled with the package.
-
-# Returns
-A `ParamDict{FT}` containing the merged and typed parameters.
-
-# Examples
-
-```julia
-toml_dict = CP.create_toml_dict(Float64, "site_parameters.toml", "experiment.toml")
-```
-
-See also [`merge_toml_files`](@ref).
-"""
-function create_toml_dict(
-    ::Type{FT},
-    override_files::String...;
-    default_file::Union{String, Dict} = joinpath(@__DIR__, "parameters.toml"),
-) where {FT <: AbstractFloat}
-    isempty(override_files) &&
-        return create_toml_dict(FT; override_file = nothing, default_file)
-    all(filepath -> endswith(filepath, ".toml"), override_files) ||
-        error("File paths ($override_files) must be TOML files")
-
-    # Merge the override files in order.
-    override_dict = merge_toml_files(collect(override_files); override = true)
-
-    return create_toml_dict(FT; override_file = override_dict, default_file)
 end
 
 """
@@ -784,8 +687,8 @@ unspecified order. Empty if no parameter carries the tag.
 
 !!! note "The default file is untagged"
     No parameter in the bundled `parameters.toml` currently carries a `tag`, so
-    these functions only return entries supplied through an override file. See
-    the [Parameter tags](@ref) section of the TOML file interface.
+    these functions only return entries supplied through `defaults` or `overrides`. See
+    [Parameter tags](@ref).
 """
 function get_tagged_parameter_names(pd::ParamDict, tag::AbstractString)
     data = pd.data
@@ -831,8 +734,8 @@ A `NamedTuple` keyed by parameter name. Empty if no parameter carries the tag.
 # Examples
 
 ```julia
-toml_dict = CP.create_toml_dict(Float64; override_file = "tagged_parameters.toml")
-CP.get_tagged_parameter_values(toml_dict, "SurfaceFluxes")
+param_dict = CP.ParamDict(Float64; defaults = "tagged_parameters.toml")
+CP.get_tagged_parameter_values(param_dict, "SurfaceFluxes")
 ```
 
 See also [`get_tagged_parameter_names`](@ref).

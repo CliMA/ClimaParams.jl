@@ -2,7 +2,7 @@ using Test
 import ClimaParams as CP
 
 @testset "name map tests" begin
-    toml_dict = CP.create_toml_dict(Float64)
+    toml_dict = CP.ParamDict(Float64)
 
     @testset "Every name map spelling" begin
         symbol_dict = Dict(
@@ -51,7 +51,7 @@ import ClimaParams as CP
 
         # `component` is a keyword here, unlike in the other methods,
         # because the positional slots are taken by the pairs.
-        logged_dict = CP.create_toml_dict(Float64)
+        logged_dict = CP.ParamDict(Float64)
         CP.get_parameter_values(
             logged_dict,
             :gravitational_acceleration => :g;
@@ -62,7 +62,7 @@ import ClimaParams as CP
     end
 
     @testset "Component logging" begin
-        logged_dict = CP.create_toml_dict(Float64)
+        logged_dict = CP.ParamDict(Float64)
         CP.get_parameter_values(
             logged_dict,
             Dict("gravitational_acceleration" => "g"),
@@ -92,7 +92,7 @@ import ClimaParams as CP
         # The float type comes from the dictionary, not from the values.
         params_f32 = CP.create_parameter_struct(
             TestParameters,
-            CP.create_toml_dict(Float32),
+            CP.ParamDict(Float32),
             name_map,
         )
         @test params_f32 isa TestParameters{Float32}

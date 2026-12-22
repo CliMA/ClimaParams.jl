@@ -49,10 +49,9 @@ The package manages two categories of values:
 
 ## Features
 
-- **Centralized management**: one authoritative file of constants and parameters for the whole ecosystem, so shared values cannot drift between components.
+- **Layered parameter ownership**: shared physical constants and stable library defaults live in `ClimaParams.jl` (`base`), model packages own their own defaults (`defaults`, with duplicate-key checks), and experiments layer `overrides` on top (with unknown-key checks and per-attribute merging).
 - **Typed retrieval**: each parameter declares its type, and values are converted to `Float32`/`Float64`, `Int`, `String`, `Bool`, or `DateTime` on read, with a float type chosen per simulation.
 - **Calibration metadata**: a parameter entry can carry a `prior` distribution and a `constraint` — the transformation between the physical range and the unconstrained space an ensemble Kalman update works in — which [EnsembleKalmanProcesses.jl](https://github.com/CliMA/EnsembleKalmanProcesses.jl) reads from the same TOML file.
-- **Override system**: layer experiment-specific files over the defaults, with well-defined precedence and per-attribute merging.
 - **Parameter tagging**: group values by model component for bulk retrieval.
 - **Reproducibility**: every read is logged, so a run can write out the exact parameter set it used — itself a valid parameter file that reproduces the run.
 - **Multi-planet capable**: planetary properties are named generically and defaulted to Earth, so another body is an override file away.
@@ -72,8 +71,8 @@ using ClimaParams
 # Floating-point type for parameters
 FT = Float64
 
-# Create a dictionary containing all default parameters, cast to the chosen float type
-param_dict = create_toml_dict(FT)
+# Create a dictionary containing all base default parameters, cast to the chosen float type
+param_dict = ParamDict(FT)
 
 # Retrieve a struct of physical constants by name
 constants = get_parameter_values(
@@ -135,34 +134,31 @@ what a model runs with and what a calibration is allowed to change. See the
 ## Documentation
 
 - [Stable documentation](https://CliMA.github.io/ClimaParams.jl/stable/) · [dev documentation](https://CliMA.github.io/ClimaParams.jl/dev/)
-- [Parameter retrieval](https://CliMA.github.io/ClimaParams.jl/dev/param_retrieval/): name maps, component logging, and parameter structs
-- [TOML file interface](https://CliMA.github.io/ClimaParams.jl/dev/toml/): file format, override files, and run logging
+- [Guide](https://CliMA.github.io/ClimaParams.jl/dev/guide/): TOML format, three-layer `ParamDict`, name maps, structs, and run logging
 - [Calibration metadata](https://CliMA.github.io/ClimaParams.jl/dev/calibration/): priors and constraints for EnsembleKalmanProcesses.jl
 - [Parameter list](https://CliMA.github.io/ClimaParams.jl/dev/parameters/): every parameter in the default file, with value, type, and description
 
 ## Integration with CliMA Models
 
-Every CliMA package reads its constants from a `ClimaParams` dictionary rather than hard-coding them:
+Each CliMA model builds one `ParamDict` by layering shared constants, package defaults, and experiment overrides, then passes it to every physics library:
 
 ```text
-src/parameters.toml
-        │  create_toml_dict(FT)
+ClimaParams base defaults (shared constants & stable libraries)
+  + Package defaults       (ClimaAtmos / CloudMicrophysics / ClimaLand TOMLs)
+  + Experiment overrides   (run / calibration TOMLs)
+        │  ParamDict(FT; defaults, overrides)
         ▼
-toml_dict :: ParamDict
-        │  ThermodynamicsParameters(toml_dict), CloudMicrophysicsParameters(toml_dict), ...
+param_dict :: ParamDict{FT}
+        │  ThermodynamicsParameters(param_dict), SurfaceFluxesParameters(param_dict, ...), ...
         ▼
-Library-specific parameter structs
-        │  bundled by the model
-        ▼
-ClimaAtmosParameters / ClimaLandParameters / ...
+Component parameter structs (ClimaAtmosParameters, LandParameters, ...)
 ```
 
 Downstream users include [Thermodynamics.jl](https://github.com/CliMA/Thermodynamics.jl), [CloudMicrophysics.jl](https://github.com/CliMA/CloudMicrophysics.jl), [SurfaceFluxes.jl](https://github.com/CliMA/SurfaceFluxes.jl), [ClimaAtmos.jl](https://github.com/CliMA/ClimaAtmos.jl), [ClimaLand.jl](https://github.com/CliMA/ClimaLand.jl), and [ClimaCoupler.jl](https://github.com/CliMA/ClimaCoupler.jl). Calibration workflows are built on [EnsembleKalmanProcesses.jl](https://github.com/CliMA/EnsembleKalmanProcesses.jl) and [ClimaCalibrate.jl](https://github.com/CliMA/ClimaCalibrate.jl).
 
 ## Contributing
 
-Most contributions add or correct a parameter in `src/parameters.toml`. See
+Package-specific parameters belong in the owning package's default TOML (passed via `ParamDict(FT; defaults = ...)`). Contributions to `src/parameters.toml` are for shared physical/planetary constants and stable physics libraries; see
 [Adding and changing parameters](https://CliMA.github.io/ClimaParams.jl/dev/contributing/)
-for the naming, description, and unit conventions, and for the pull request
-checklist. Broader CliMA conventions live in the
+for the ownership policy, naming/unit conventions, and pull request checklist. Broader CliMA conventions live in the
 [CliMA developer guides](https://github.com/CliMA/DeveloperGuides).

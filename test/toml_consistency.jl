@@ -3,13 +3,13 @@ using Test
 import ClimaParams as CP
 
 # read parameters needed for tests
-full_parameter_set = CP.create_toml_dict(Float64)
+full_parameter_set = CP.ParamDict(Float64)
 
 @testset "Test equality" begin
-    @test full_parameter_set == CP.create_toml_dict(Float64)
-    @test full_parameter_set != CP.create_toml_dict(Float32)
-    override_file = pkgdir(CP, "src", "parameters.toml")
-    @test full_parameter_set != CP.create_toml_dict(Float64; override_file)
+    @test full_parameter_set == CP.ParamDict(Float64)
+    @test full_parameter_set != CP.ParamDict(Float32)
+    override_file = CP.DEFAULT_PARAMS_FILEPATH
+    @test full_parameter_set != CP.ParamDict(Float64; overrides = override_file)
 end
 
 @testset "Test write / log parameters" begin
@@ -29,7 +29,7 @@ end
         # CP.write_log_file(full_parameter_set, logfilepath1)
 
         #read in log file as new parameter file and rerun test.
-        CP.create_toml_dict(Float64; override_file = logfilepath1)
+        CP.ParamDict(Float64; overrides = logfilepath1)
     end
     # Make sure logging preserves parameter set values
     for (k, v) in full_parameter_set #iterates over data
@@ -45,12 +45,22 @@ end
     # default parameter file ("parameters.toml") and additional (array valued)
     # parameters ("array_parameters.toml").
     path_to_array_params = joinpath(@__DIR__, "toml", "array_parameters.toml")
+    array_defaults = Dict(
+        "array_parameter_1" => Dict("value" => [0.0], "type" => "float"),
+        "array_parameter_2" => Dict("value" => [0.0], "type" => "float"),
+    )
     # parameter struct of type Float64 (default)
-    toml_dict =
-        CP.create_toml_dict(Float64; override_file = path_to_array_params)
+    toml_dict = CP.ParamDict(
+        Float64;
+        defaults = array_defaults,
+        overrides = path_to_array_params,
+    )
     # parameter struct of type Float32
-    toml_dict_f32 =
-        CP.create_toml_dict(Float32; override_file = path_to_array_params)
+    toml_dict_f32 = CP.ParamDict(
+        Float32;
+        defaults = array_defaults,
+        overrides = path_to_array_params,
+    )
 
     # true parameter values (used to check if values are correctly read from
     # the toml file)
@@ -79,7 +89,7 @@ end
         @test param == true_params[i]
         # Check if the parameter is of the correct type. It should have
         # the same type as the ParamDict, which is specified by the
-        # `float_type` argument to `create_toml_dict`.
+        # `FT` argument to `ParamDict`.
         @test eltype(param) == Float64
 
         param_f32_pair =
@@ -101,23 +111,20 @@ end
         logfilepath2 = joinpath(path, "log_file_test_2.toml")
         CP.write_log_file(toml_dict, logfilepath2)
     end
-
-    # `toml_dict` and `full_toml_dict` contain different values for the
-    # `gravitational_acceleration` parameter. The merged parameter set should
-    # contain the value from `toml_dict`.
-    full_toml_dict = CP.create_toml_dict(Float64)
-    merged_toml_dict =
-        CP.merge_override_default_values(toml_dict, full_toml_dict)
-    grav_pair =
-        CP.get_parameter_values(merged_toml_dict, "gravitational_acceleration")
-    grav = last(grav_pair)
-    @test grav == true_param_3
 end
 
 @testset "checks for overrides" begin
-    full_toml_dict = CP.create_toml_dict(
+    @test_throws ErrorException CP.ParamDict(
         Float64;
-        override_file = joinpath(@__DIR__, "toml", "override_typos.toml"),
+        overrides = joinpath(@__DIR__, "toml", "override_typos.toml"),
+    )
+
+    full_toml_dict = CP.ParamDict(
+        Float64;
+        overrides = Dict(
+            "light_speed" => Dict("value" => 10000.0),
+            "planet_radius" => Dict("value" => 6.0e6),
+        ),
     )
     mod = "test_module_name"
     CP.get_parameter_values(full_toml_dict, "light_speed", mod)

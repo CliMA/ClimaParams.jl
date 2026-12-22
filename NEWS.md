@@ -3,6 +3,16 @@ ClimaParams.jl Release Notes
 main
 -------
 
+v2.0.0
+-------
+- **Breaking**: Replace `create_toml_dict`, `merge_toml_files`, and `merge_override_default_values`
+  with the three-layer `ParamDict(FT; defaults = (), overrides = (), base = DEFAULT_PARAMS_FILEPATH)`
+  constructor and `merge_parameters(layers; override = false)`.
+  - Duplicate keys across `base` and `defaults` now error by default; intentional dependency
+    overrides opt in explicitly via `merge_parameters(layers; override = true)`.
+  - Unknown keys in `overrides` now error at construction time, and only `overrides` populate
+    `override_dict`.
+
 v1.3.15
 -------
 - Add `mole_fraction_of_water_in_seawater` (0.98), which lowers the saturation vapor pressure over the
