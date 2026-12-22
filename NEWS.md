@@ -7,11 +7,14 @@ v2.0.0
 -------
 - **Breaking**: Replace `create_toml_dict`, `merge_toml_files`, and `merge_override_default_values`
   with the three-layer `ParamDict(FT; defaults = (), overrides = (), base = DEFAULT_PARAMS_FILEPATH)`
-  constructor and `merge_parameters(layers; override = false)`.
-  - Duplicate keys across `base` and `defaults` now error by default; intentional dependency
+  constructor and `merge_parameters(layers; override = false)` (#193, #355).
+  - Duplicate keys across `base` and `defaults` error by default; intentional dependency
     overrides opt in explicitly via `merge_parameters(layers; override = true)`.
-  - Unknown keys in `overrides` now error at construction time, and only `overrides` populate
+  - Unknown keys in `overrides` error at construction time, and only `overrides` populate
     `override_dict`.
+- **Breaking**: Trim `src/parameters.toml` to shared physical/planetary constants and stable
+  physics library defaults (Thermodynamics, Ocean seawater constants, Surface Fluxes, and
+  Radiation), removing package-specific sections and unused parameters (#304, #355).
 
 v1.3.15
 -------

@@ -2,7 +2,7 @@ import ClimaParams as CP
 using Test
 
 tags_file = joinpath(@__DIR__, "toml", "tags.toml")
-toml_dict = CP.ParamDict(Float32; overrides = tags_file)
+toml_dict = CP.ParamDict(Float32; defaults = tags_file)
 
 beljaars_param_names = sort([
     "coefficient_a_m_beljaars",
