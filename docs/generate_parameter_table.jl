@@ -135,7 +135,7 @@ Retrieve any of these by name:
 
 ```julia
 import ClimaParams as CP
-toml_dict = CP.create_toml_dict(Float64)
+toml_dict = CP.ParamDict(Float64)
 toml_dict["gravitational_acceleration"]
 ```
 

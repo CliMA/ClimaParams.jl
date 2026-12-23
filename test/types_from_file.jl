@@ -15,7 +15,7 @@ path_to_params = joinpath(@__DIR__, "toml", "typed_parameters.toml")
         "light_speed",
     ]
     for FT in (Float32, Float64)
-        td = CP.create_toml_dict(FT; override_file = path_to_params)
+        td = CP.ParamDict(FT; defaults = path_to_params)
 
         nt = CP.get_parameter_values(td, param_names)
         @test typeof(nt.string_param) == String

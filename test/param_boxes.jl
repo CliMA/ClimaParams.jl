@@ -22,8 +22,16 @@ name_map = Dict(
 @testset "Example use case: parameter box" begin
 
     # [1.] read from file
+    component_defaults = Dict(
+        "param_2" => Dict("type" => "float", "value" => 0.0),
+        "param_3" => Dict("type" => "float", "value" => 0.0),
+    )
     toml_file = joinpath(@__DIR__, "toml", "parambox.toml")
-    toml_dict = CP.create_toml_dict(Float64; override_file = toml_file)
+    toml_dict = CP.ParamDict(
+        Float64;
+        defaults = component_defaults,
+        overrides = toml_file,
+    )
 
     # [2.] build
     param_set = CP.create_parameter_struct(ParameterBox, toml_dict, name_map)
