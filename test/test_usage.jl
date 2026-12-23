@@ -25,15 +25,15 @@ import ClimaParams as CP
     used_b = pd["b"]
     @test isnothing(CP.check_override_parameter_usage(pd, ("a", "b"), true))
 
-    # Error from parameter not existing in override file
-    @test_throws r"does not exist in override file" CP.check_override_parameter_usage(
+    # Error from parameter not existing in overrides
+    @test_throws r"Parameter\(s\) not in overrides: c" CP.check_override_parameter_usage(
         pd,
         ("c",),
         true,
     )
 
     no_override_dict = CP.ParamDict(Float32)
-    @test_throws r"Override file was not provided when creating ParamDict" CP.check_override_parameter_usage(
+    @test_throws r"No overrides were provided when creating ParamDict" CP.check_override_parameter_usage(
         no_override_dict,
         ("a",),
         true,

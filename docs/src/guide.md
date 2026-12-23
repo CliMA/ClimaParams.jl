@@ -79,7 +79,7 @@ param_dict = CP.ParamDict(
 )
 ```
 
-Each of `defaults` and `overrides` accepts `nothing`, a single TOML path / `Dict`, or an iterable of them.
+Each of `defaults` and `overrides` accepts a single TOML path / `Dict` or an iterable of them.
 
 ## Reading Values
 

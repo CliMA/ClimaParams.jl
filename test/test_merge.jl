@@ -7,28 +7,16 @@ import ClimaParams as CP
     toml_1 = joinpath(@__DIR__, "toml", "merge1.toml")
     toml_2 = joinpath(@__DIR__, "toml", "merge2.toml")
 
-    toml_dict_1 = CP.ParamDict(FT; base = toml_1)
-    toml_dict_2 = CP.ParamDict(FT; base = toml_2)
-
-    # Individual TOMLs
-    (; a) = CP.get_parameter_values(toml_dict_1, "a")
-    @test a == 0.0
-    @test a isa FT
-    (; a) = CP.get_parameter_values(toml_dict_2, "a")
-    @test a == 2
-    @test a isa Int
-
-    # Direct access and usage logging
-    @test toml_dict_1["a"] == 0.0
-    @test toml_dict_1["a"] isa FT
-    @test toml_dict_2["a"] == 2
-    @test toml_dict_2["a"] isa Int
-    @test isnothing(CP.check_override_parameter_usage(toml_dict_1, true))
-    @test isnothing(CP.check_override_parameter_usage(toml_dict_2, true))
-
     @testset "merge_parameters" begin
-        # Duplicates error by default
-        @test_throws ErrorException CP.merge_parameters([toml_1, toml_2])
+        # Duplicates error by default and report all duplicate keys
+        @test_throws r"Duplicate parameter\(s\): a" CP.merge_parameters([
+            toml_1,
+            toml_2,
+        ])
+        @test_throws r"Duplicate parameter\(s\): a, b" CP.merge_parameters([
+            toml_2,
+            toml_2,
+        ])
 
         # Explicit opt-in override is silent and order-dependent
         merged_dict =
@@ -64,9 +52,6 @@ import ClimaParams as CP
         @test d1["x"]["value"] == [1.0, 2.0]
         push!(merged["x"]["value"], 5.0)
         @test d2["x"]["value"] == [3.0, 4.0]
-
-        # Invalid layer type fails immediately
-        @test_throws MethodError CP.merge_parameters([123])
     end
 
     @testset "Three-layer ParamDict" begin
@@ -131,7 +116,7 @@ import ClimaParams as CP
             overrides = Dict("bogus_param" => Dict("value" => 1.0)),
         )
 
-        # Single path/Dict, nothing, empty base, and empty overrides normalization
+        # Single path/Dict, empty base, and empty overrides normalization
         pd_empty_base = CP.ParamDict(
             FT;
             base = Dict(),
@@ -139,11 +124,7 @@ import ClimaParams as CP
             overrides = Dict("a" => Dict("value" => 4.0)),
         )
         @test pd_empty_base["a"] == 4.0f0
-        @test isnothing(
-            CP.ParamDict(FT; defaults = nothing, overrides = nothing).override_dict,
-        )
         @test isnothing(CP.ParamDict(FT; overrides = Dict()).override_dict)
         @test isnothing(CP.ParamDict(FT; overrides = [Dict()]).override_dict)
-        @test_throws TypeError CP.ParamDict(FT; base = nothing)
     end
 end

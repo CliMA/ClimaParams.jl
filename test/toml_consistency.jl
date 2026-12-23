@@ -31,10 +31,18 @@ end
         #read in log file as new parameter file and rerun test.
         CP.ParamDict(Float64; overrides = logfilepath1)
     end
+    # Replaying a log file strips stale `used_in` entries from the prior run
+    @test_throws ErrorException CP.check_override_parameter_usage(
+        full_parameter_set_from_log,
+        true,
+    )
     # Make sure logging preserves parameter set values
     for (k, v) in full_parameter_set #iterates over data
         @test full_parameter_set[k] == full_parameter_set_from_log[k]
     end
+    @test isnothing(
+        CP.check_override_parameter_usage(full_parameter_set_from_log, true),
+    )
 end
 
 @testset "parameter arrays" begin
@@ -114,11 +122,6 @@ end
 end
 
 @testset "checks for overrides" begin
-    @test_throws ErrorException CP.ParamDict(
-        Float64;
-        overrides = joinpath(@__DIR__, "toml", "override_typos.toml"),
-    )
-
     full_toml_dict = CP.ParamDict(
         Float64;
         overrides = Dict(

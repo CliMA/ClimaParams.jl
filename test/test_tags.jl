@@ -1,31 +1,23 @@
 import ClimaParams as CP
 using Test
 
-tags_file = joinpath(@__DIR__, "toml", "tags.toml")
-toml_dict = CP.ParamDict(Float32; defaults = tags_file)
-
-beljaars_param_names = sort([
-    "coefficient_a_m_beljaars",
-    "coefficient_b_h_beljaars",
-    "coefficient_c_h_beljaars",
-    "coefficient_c_m_beljaars",
-    "coefficient_d_h_beljaars",
-    "most_stability_parameter_beljaars",
-    "coefficient_d_m_beljaars",
-    "coefficient_b_m_beljaars",
-    "prandtl_number_0_beljaars",
-    "coefficient_a_h_beljaars",
-    "most_stability_exponent_beljaars",
-])
-
-beljaars_params = CP.get_parameter_values(toml_dict, beljaars_param_names)
-
 @testset "Tags" begin
+    tagged_defaults = Dict(
+        "tag_param_a" =>
+            Dict("value" => 1.0, "type" => "float", "tag" => ["MyScheme"]),
+        "tag_param_b" => Dict(
+            "value" => 2.0,
+            "type" => "float",
+            "tag" => ["MyScheme", "Other"],
+        ),
+        "untagged_param" => Dict("value" => 3.0, "type" => "float"),
+    )
+    pd = CP.ParamDict(Float32; defaults = tagged_defaults)
+    expected_names = ["tag_param_a", "tag_param_b"]
+    expected_params = CP.get_parameter_values(pd, expected_names)
 
-    @test pairs(beljaars_params) ==
-          pairs(CP.get_tagged_parameter_values(toml_dict, ["bel jaa*rs"]))
-
-    @test beljaars_param_names ==
-          sort(CP.get_tagged_parameter_names(toml_dict, ["bel jaa*rs"]))
-
+    @test pairs(expected_params) ==
+          pairs(CP.get_tagged_parameter_values(pd, ["my sch*eme"]))
+    @test expected_names ==
+          sort(CP.get_tagged_parameter_names(pd, ["my sch*eme"]))
 end

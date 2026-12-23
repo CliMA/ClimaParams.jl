@@ -74,7 +74,6 @@ struct ParamDict{FT}
 end
 
 # Wrap a single filepath or Dict before iterating (both are iterable in Julia).
-_as_iterable(::Nothing) = ()
 _as_iterable(x::Union{AbstractString, AbstractDict}) = (x,)
 _as_iterable(xs) = xs
 
@@ -88,13 +87,13 @@ function ParamDict(
         Iterators.flatten(((base,), _as_iterable(defaults)));
         override = false,
     )
-    merged_overrides = merge_parameters(_as_iterable(overrides); override = true)
+    merged_overrides =
+        merge_parameters(_as_iterable(overrides); override = true)
     isempty(merged_overrides) && return ParamDict{FT}(data, nothing)
 
-    unknown = setdiff(keys(merged_overrides), keys(data))
-    isempty(unknown) || error(
-        "Unknown override parameter(s): $(join(sort!(collect(unknown)), ", ")).",
-    )
+    unknown = sort!(collect(setdiff(keys(merged_overrides), keys(data))))
+    isempty(unknown) ||
+        error("Unknown override parameter(s): $(join(unknown, ", ")).")
     for (name, entry) in merged_overrides
         merge!(data[name], deepcopy(entry))
     end
@@ -205,17 +204,11 @@ function log_component!(
     names::NAMESTYPE,
     component::AbstractString,
 )
-    component_key = "used_in"
-    data = pd.data
     for name in names
-        for (key, val) in data
-            name ≠ key && continue
-            data[key][component_key] = if component_key in keys(data[key])
-                unique([data[key][component_key]..., component])
-            else
-                [component]
-            end
-        end
+        entry = get(pd.data, name, nothing)
+        isnothing(entry) && continue
+        used_in = get!(entry, "used_in", String[])
+        component in used_in || push!(used_in, component)
     end
 end
 
@@ -449,21 +442,28 @@ function create_parameter_struct(
     )
 end
 
-# Read a TOML file or copy an AbstractDict into `Dict{String, Any}` entries so
-# caller dicts are not mutated and narrow-eltype dicts (e.g. `Dict{String, String}`)
+# Read a TOML file or copy an AbstractDict into `Dict{String, Any}` entries,
+# stripping `"used_in"` so replayed log files start with clean usage tracking,
+# caller dicts are not mutated, and narrow-eltype dicts (e.g. `Dict{String, String}`)
 # can store `"used_in" => Vector{String}` during usage logging.
-_read_parameters(path::AbstractString) = TOML.parsefile(path)
+function _read_parameters(path::AbstractString)
+    data = TOML.parsefile(path)
+    for entry in values(data)
+        delete!(entry, "used_in")
+    end
+    return data
+end
 _read_parameters(dict::AbstractDict) = Dict{String, Any}(
-    String(k) =>
-        Dict{String, Any}(String(ak) => deepcopy(av) for (ak, av) in v) for
-    (k, v) in dict
+    String(k) => Dict{String, Any}(
+        String(ak) => deepcopy(av) for (ak, av) in v if String(ak) != "used_in"
+    ) for (k, v) in dict
 )
 
 """
     merge_parameters(layers; override::Bool = false)
 
-Parse and merge parameter `layers` (an iterable of TOML file paths or `AbstractDict`s)
-into a `Dict{String, Any}`.
+Parse and merge parameter `layers` (an iterable of TOML file paths or
+`AbstractDict`s) into a `Dict{String, Any}`.
 
 When `override = false` (default), any duplicate parameter key throws an error.
 When `override = true`, later layers merge per-attribute into earlier entries so
@@ -471,69 +471,58 @@ partial overrides preserve existing metadata such as `type` and `description`.
 """
 function merge_parameters(layers; override::Bool = false)
     merged = Dict{String, Any}()
+    duplicates = String[]
     for layer in layers
         for (name, entry) in _read_parameters(layer)
             if haskey(merged, name)
-                override || error("Duplicate parameter entry: `$name`.")
-                merge!(merged[name], entry)
+                if override
+                    merge!(merged[name], entry)
+                else
+                    push!(duplicates, name)
+                end
             else
                 merged[name] = entry
             end
         end
     end
+    isempty(duplicates) || error(
+        "Duplicate parameter(s): $(join(sort!(unique!(duplicates)), ", ")).",
+    )
     return merged
+end
+
+function _check_override_usage(pd::ParamDict, override_keys, strict::Bool)
+    unused = sort!([
+        key for key in override_keys if !haskey(pd.data[key], "used_in")
+    ])
+    if !isempty(unused)
+        @warn(
+            "Override parameter(s) were not read by any component: " *
+            "$(join(unused, ", "))."
+        )
+        strict && error(
+            "Unused override parameter(s): $(join(unused, ", ")). " *
+            "Pass `strict = false` to warn instead.",
+        )
+    end
+    return nothing
 end
 
 """
     check_override_parameter_usage(pd::ParamDict, strict::Bool)
 
-Verify that every parameter supplied in an override file was used during the
+Verify that every parameter supplied in `overrides` was used during the
 simulation, by checking for the `"used_in"` log entry.
 
-Does nothing when `pd` was created without an override file.
+Does nothing when `pd` was created without `overrides`.
 
 # Arguments
 - `strict`: If `true`, throw an error when any override parameter is unused. If
   `false`, only warn.
 """
-check_override_parameter_usage(pd::ParamDict, strict::Bool) =
-    check_override_parameter_usage(pd, strict, pd.override_dict)
-
-check_override_parameter_usage(pd::ParamDict, strict::Bool, ::Nothing) = nothing
-
-function check_override_parameter_usage(
-    pd::ParamDict,
-    strict::Bool,
-    override_dict,
-)
-    unused_override = Dict()
-    for (key, _) in override_dict
-        logged_val = pd.data[key]
-        unused_override[key] = !("used_in" in keys(logged_val))
-    end
-    if any(values(unused_override))
-        unused_override_keys = collect(keys(unused_override))
-        filter!(key -> unused_override[key], unused_override_keys)
-        @warn(
-            string(
-                "Keys are present in parameter file but not used ",
-                "in the simulation. \n Typically this is due to ",
-                "a mismatch in parameter name in toml and in source. ",
-                "Offending keys: $(unused_override_keys)",
-            )
-        )
-        if strict
-            @error(
-                "At least one override parameter set and not used in simulation"
-            )
-            error(
-                "Halting simulation due to unused parameters." *
-                "\n Typically this is due to a typo in the parameter name." *
-                "\n change `strict` flag to `false` to prevent this causing an exception",
-            )
-        end
-    end
-    return nothing
+function check_override_parameter_usage(pd::ParamDict, strict::Bool)
+    isnothing(pd.override_dict) && return nothing
+    return _check_override_usage(pd, keys(pd.override_dict), strict)
 end
 
 """
@@ -542,26 +531,24 @@ end
 Verify that the subset of override parameters listed in `params` was used during
 the simulation, by checking for the `"used_in"` log entry.
 
-Throws an error if `pd` was created without an override file, or if any name in
-`params` is absent from it.
+Throws an error if `pd` was created without `overrides`, or if any name in
+`params` is absent from `pd.override_dict`.
 
 # Arguments
-- `params`: An iterable of parameter names, each of which must appear in the
-  override file.
+- `params`: An iterable of parameter names, each of which must appear in
+  `pd.override_dict`.
 - `strict`: If `true`, throw an error when any of these parameters is unused. If
   `false`, only warn.
 """
 function check_override_parameter_usage(pd::ParamDict, params, strict::Bool)
     isnothing(pd.override_dict) &&
-        error("Override file was not provided when creating ParamDict")
+        error("No overrides were provided when creating ParamDict.")
     params = Set(params)
-    params_not_in_override =
-        filter(param -> param ∉ keys(pd.override_dict), params)
-    isempty(params_not_in_override) || error(
-        "Parameters ($(join(params_not_in_override, ", "))) does not exist in override file",
-    )
-    override_dict = Dict(k => v for (k, v) in pd.override_dict if k in params)
-    return check_override_parameter_usage(pd, strict, override_dict)
+    missing_params =
+        sort!(collect(filter(p -> !haskey(pd.override_dict, p), params)))
+    isempty(missing_params) ||
+        error("Parameter(s) not in overrides: $(join(missing_params, ", ")).")
+    return _check_override_usage(pd, params, strict)
 end
 
 """
@@ -570,9 +557,9 @@ end
 Save all *used* parameters to a TOML file at `filepath`.
 
 Only parameters that have been logged with [`log_component!`](@ref) are written,
-so the result is a record of the parameters an experiment read. The
-file is itself a valid parameter file and can be passed back as `overrides`
-to reproduce the run.
+so the result is a record of the parameters an experiment read. The file is
+itself a valid TOML parameter file and can be passed back as `overrides`
+alongside the same `defaults` (or as `base`) to reproduce the run.
 
 # Arguments
 - `pd`: The parameter dictionary containing usage logs.
@@ -594,8 +581,8 @@ end
 """
     log_parameter_information(pd::ParamDict, filepath; strict::Bool = false)
 
-Perform end-of-setup parameter handling: write the log file and check the
-override file for unused entries.
+Perform end-of-setup parameter handling: write the log file and check
+`overrides` for unused entries.
 
 Calls [`write_log_file`](@ref) to save the used parameters, then
 [`check_override_parameter_usage`](@ref) to verify that every override parameter
