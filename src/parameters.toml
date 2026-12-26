@@ -1490,6 +1490,26 @@ value = 100
 type = "float"
 description = "Snow autoconversion timescale for the 1-moment microphysics scheme (s)."
 
+[snow_deposition_liquid_attenuation_strength]
+value = 0.0
+type = "float"
+description = "Maximum fractional attenuation $\\alpha_{\\mathrm{sup}} \\in [0, 1]$ of snow vapor deposition in warm-subfreezing mixed-phase clouds for the `DepositionWithLiquidAttenuation` 1-moment microphysics option; zero disables attenuation (unitless)."
+
+[snow_deposition_liquid_attenuation_temperature]
+value = 260.0
+type = "float"
+description = "Midpoint temperature $T_{\\mathrm{cut}}$ of the logistic transition gating liquid-weighted snow vapor deposition attenuation for the `DepositionWithLiquidAttenuation` 1-moment microphysics option (K)."
+
+[snow_deposition_liquid_attenuation_temperature_width]
+value = 2.0
+type = "float"
+description = "Temperature width $\\Delta T$ of the logistic transition gating liquid-weighted snow vapor deposition attenuation for the `DepositionWithLiquidAttenuation` 1-moment microphysics option (K)."
+
+[snow_deposition_liquid_attenuation_reference_humidity]
+value = 1e-6
+type = "float"
+description = "Reference cloud condensate specific humidity $q_{\\mathrm{ref}}$ regularizing the liquid-fraction weight $q_l / (q_l + q_i + q_{\\mathrm{ref}})$ for the `DepositionWithLiquidAttenuation` 1-moment microphysics option (kg kg⁻¹)."
+
 [snow_ventilation_coefficient_a]
 value = 0.65
 type = "float"
