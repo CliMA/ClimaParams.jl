@@ -2,6 +2,9 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+
+v1.3.16
+-------
 - Add `snow_deposition_liquid_attenuation_strength` (default `0.0`),
   `snow_deposition_liquid_attenuation_temperature` (`260.0 K`),
   `snow_deposition_liquid_attenuation_temperature_width` (`2.0 K`), and
