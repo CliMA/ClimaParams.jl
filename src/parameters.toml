@@ -2410,7 +2410,7 @@ description = "Exponent $\\beta_{va}$ in the power law for mass from vapor diffu
 [BF1995_mass_coeff_alpha]
 value = 7.38e-11
 type = "float"
-description = "Coefficient $\\alpha_{va}$ in the power law for mass from vapor diffusion/aggregation in the P3 scheme ($g \\mu m^{-\\beta_{va}}$). See P3 scheme documentation to adjust units. Source: Brown and Francis (1995); Morrison and Milbrandt (2015)."
+description = "Coefficient $\\alpha_{va}$ in the power law for mass from vapor diffusion/aggregation in the P3 scheme ($g \\mu m^{-\\beta_{va}}$), for the mean dimension of the particles. Multiply by $10^{6 \\beta_{va} - 3}$ to convert to $kg m^{-\\beta_{va}}$. Source: Brown and Francis (1995); Morrison and Milbrandt (2015)."
 
 [M1996_area_exponent_sigma]
 value = 1.88
