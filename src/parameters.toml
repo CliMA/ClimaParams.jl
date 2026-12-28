@@ -2420,7 +2420,7 @@ description = "Exponent $\\sigma$ in the power law for the projected area of var
 [M1996_area_coeff_gamma]
 value = 0.2285
 type = "float"
-description = "Coefficient $\\gamma$ in the power law for the projected area of various ice habits in the P3 scheme ($m^{2-\\sigma}$). Source: Mitchell (1996); Morrison and Milbrandt (2015)."
+description = "Coefficient $\\gamma$ in the power law for the projected area of various ice habits in the P3 scheme, in the cgs units of the source ($cm^{2-\\sigma}$). Multiply by $10^{2 \\sigma - 4}$ to convert to $m^{2-\\sigma}$. Source: Mitchell (1996); Morrison and Milbrandt (2015)."
 
 [Heymsfield_mu_coeff1]
 value = 1.91e-3
