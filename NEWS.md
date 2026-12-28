@@ -2,6 +2,10 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+- Correct the unit in the description of `M1996_area_coeff_gamma`. The value 0.2285 is in the cgs
+  units of Mitchell (1996), cm^(2-σ), not in m^(2-σ), and is unchanged.
+- State in the description of `BF1995_mass_coeff_alpha` that it holds for the mean dimension of the
+  particles, and how to convert it to SI.
 
 v1.3.16
 -------
