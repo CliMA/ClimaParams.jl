@@ -2,6 +2,12 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+- Add literature-constrained dry-air transport and 1-moment snow vapor-exchange parameters:
+  `water_vapor_diffusivity_at_freezing`, `water_vapor_diffusivity_temperature_exponent`,
+  `air_dynamic_viscosity_at_freezing`, `air_dynamic_viscosity_sutherland_temperature`,
+  `air_thermal_conductivity_at_freezing`, `air_thermal_conductivity_sutherland_temperature`,
+  `snow_capacitance_to_diameter_ratio` (`0.25`), and
+  `snow_terminal_velocity_reference_air_density` (`1.225 kg m⁻³`).
 - Correct the unit in the description of `M1996_area_coeff_gamma`. The value 0.2285 is in the cgs
   units of Mitchell (1996), cm^(2-σ), not in m^(2-σ), and is unchanged.
 - State in the description of `BF1995_mass_coeff_alpha` that it holds for the mean dimension of the
