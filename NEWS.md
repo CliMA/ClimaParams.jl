@@ -2,6 +2,11 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+- Remove `snow_deposition_liquid_attenuation_strength`,
+  `snow_deposition_liquid_attenuation_temperature`,
+  `snow_deposition_liquid_attenuation_temperature_width`, and
+  `snow_deposition_liquid_attenuation_reference_humidity` (added in v1.3.16 for
+  the closed `CloudMicrophysics.jl#903` and unused across CliMA packages).
 - Add literature-constrained dry-air transport and 1-moment snow vapor-exchange parameters:
   `water_vapor_diffusivity_at_freezing`, `water_vapor_diffusivity_temperature_exponent`,
   `air_dynamic_viscosity_at_freezing`, `air_dynamic_viscosity_sutherland_temperature`,
