@@ -2,6 +2,9 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+
+v1.3.17
+-------
 - Remove `snow_deposition_liquid_attenuation_strength`,
   `snow_deposition_liquid_attenuation_temperature`,
   `snow_deposition_liquid_attenuation_temperature_width`, and
