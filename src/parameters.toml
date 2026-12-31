@@ -1198,6 +1198,31 @@ value = 1.6e-5
 type = "float"
 description = "Kinematic viscosity of air (m² s⁻¹)."
 
+[water_vapor_diffusivity_at_freezing]
+value = 2.11e-5
+type = "float"
+description = "Diffusivity of water vapor in air at 273.15 K and 101325 Pa (m² s⁻¹). Source: Hall and Pruppacher (1976), DOI: 10.1175/1520-0469(1976)033<1995:TSOIPF>2.0.CO;2."
+
+[water_vapor_diffusivity_temperature_exponent]
+value = 1.94
+type = "float"
+description = "Temperature power-law exponent for water vapor diffusivity in air (unitless). Source: Hall and Pruppacher (1976), DOI: 10.1175/1520-0469(1976)033<1995:TSOIPF>2.0.CO;2."
+
+[air_dynamic_viscosity_at_freezing]
+value = 1.716e-5
+type = "float"
+description = "Reference dynamic viscosity of dry air at 273.15 K for Sutherland's law (Pa s). Source: U.S. Standard Atmosphere (1976)."
+
+[air_dynamic_viscosity_sutherland_temperature]
+value = 110.4
+type = "float"
+description = "Sutherland temperature constant for dry air dynamic viscosity (K). Source: Sutherland (1893), DOI: 10.1080/14786449308620508; U.S. Standard Atmosphere (1976)."
+
+[air_thermal_conductivity_sutherland_temperature]
+value = 194.0
+type = "float"
+description = "Sutherland temperature constant for dry air thermal conductivity (K). Source: White (2006), Viscous Fluid Flow."
+
 [condensation_evaporation_timescale]
 value = 10.0
 type = "float"
@@ -1490,26 +1515,6 @@ value = 100
 type = "float"
 description = "Snow autoconversion timescale for the 1-moment microphysics scheme (s)."
 
-[snow_deposition_liquid_attenuation_strength]
-value = 0.0
-type = "float"
-description = "Maximum fractional attenuation $\\alpha_{\\mathrm{sup}} \\in [0, 1]$ of snow vapor deposition in warm-subfreezing mixed-phase clouds for the `DepositionWithLiquidAttenuation` 1-moment microphysics option; zero disables attenuation (unitless)."
-
-[snow_deposition_liquid_attenuation_temperature]
-value = 260.0
-type = "float"
-description = "Midpoint temperature $T_{\\mathrm{cut}}$ of the logistic transition gating liquid-weighted snow vapor deposition attenuation for the `DepositionWithLiquidAttenuation` 1-moment microphysics option (K)."
-
-[snow_deposition_liquid_attenuation_temperature_width]
-value = 2.0
-type = "float"
-description = "Temperature width $\\Delta T$ of the logistic transition gating liquid-weighted snow vapor deposition attenuation for the `DepositionWithLiquidAttenuation` 1-moment microphysics option (K)."
-
-[snow_deposition_liquid_attenuation_reference_humidity]
-value = 1e-6
-type = "float"
-description = "Reference cloud condensate specific humidity $q_{\\mathrm{ref}}$ regularizing the liquid-fraction weight $q_l / (q_l + q_i + q_{\\mathrm{ref}})$ for the `DepositionWithLiquidAttenuation` 1-moment microphysics option (kg kg⁻¹)."
-
 [snow_ventilation_coefficient_a]
 value = 0.65
 type = "float"
@@ -1519,6 +1524,11 @@ description = "Snow ventilation coefficient $a$ for the 1-moment microphysics sc
 value = 0.44
 type = "float"
 description = "Snow ventilation coefficient $b$ for the 1-moment microphysics scheme (unitless)."
+
+[snow_capacitance_to_diameter_ratio]
+value = 0.25
+type = "float"
+description = "Ratio of electrostatic capacitance to maximum dimension $C / D_{\\max}$ for 1-moment snow aggregates; a sphere corresponds to 0.5 (unitless). Source: Westbrook et al. (2008), DOI: 10.1175/2007JAS2315.1."
 
 [snow_flake_size_distribution_coefficient_mu]
 value = 4.36e9

@@ -2,6 +2,26 @@ ClimaParams.jl Release Notes
 ========================
 main
 -------
+
+v1.3.17
+-------
+- Remove `snow_deposition_liquid_attenuation_strength`,
+  `snow_deposition_liquid_attenuation_temperature`,
+  `snow_deposition_liquid_attenuation_temperature_width`, and
+  `snow_deposition_liquid_attenuation_reference_humidity` (added in v1.3.16 for
+  the closed `CloudMicrophysics.jl#903` and unused across CliMA packages).
+- Add six parameters for dry-air transport and 1-moment snow vapor exchange:
+  `water_vapor_diffusivity_at_freezing`,
+  `water_vapor_diffusivity_temperature_exponent`,
+  `air_dynamic_viscosity_at_freezing`,
+  `air_dynamic_viscosity_sutherland_temperature`,
+  `air_thermal_conductivity_sutherland_temperature`, and
+  `snow_capacitance_to_diameter_ratio` (`0.25`).
+- The 1-moment snow scheme uses `thermal_conductivity_of_air`
+  (`0.024 W m⁻¹ K⁻¹`) as the reference conductivity at freezing and
+  `SB2006_reference_air_density` (`1.225 kg m⁻³`) to scale the fall speed
+  for ventilation. Overrides of these parameters also affect their existing
+  uses in constant air transport and the SB2006 scheme, respectively.
 - Correct the unit in the description of `M1996_area_coeff_gamma`. The value 0.2285 is in the cgs
   units of Mitchell (1996), cm^(2-σ), not in m^(2-σ), and is unchanged.
 - State in the description of `BF1995_mass_coeff_alpha` that it holds for the mean dimension of the
