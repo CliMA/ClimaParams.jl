@@ -1218,11 +1218,6 @@ value = 110.4
 type = "float"
 description = "Sutherland temperature constant for dry air dynamic viscosity (K). Source: Sutherland (1893), DOI: 10.1080/14786449308620508; U.S. Standard Atmosphere (1976)."
 
-[air_thermal_conductivity_at_freezing]
-value = 0.0241
-type = "float"
-description = "Reference thermal conductivity of dry air at 273.15 K for Sutherland's law (W m⁻¹ K⁻¹). Source: White (2006), Viscous Fluid Flow."
-
 [air_thermal_conductivity_sutherland_temperature]
 value = 194.0
 type = "float"
@@ -1533,12 +1528,7 @@ description = "Snow ventilation coefficient $b$ for the 1-moment microphysics sc
 [snow_capacitance_to_diameter_ratio]
 value = 0.25
 type = "float"
-description = "Ratio of electrostatic capacitance to maximum dimension $C / D_{\\max}$ for 1-moment snow aggregates; a sphere corresponds to 0.5 (unitless). Source: Westbrook et al. (2008), DOI: 10.1175/2007JAS2394.1."
-
-[snow_terminal_velocity_reference_air_density]
-value = 1.225
-type = "float"
-description = "Reference surface air density for scaling 1-moment snow ventilation fall speed by $(\\rho_0 / \\rho)^{1/2}$ (kg m⁻³). Source: U.S. Standard Atmosphere (1976)."
+description = "Ratio of electrostatic capacitance to maximum dimension $C / D_{\\max}$ for 1-moment snow aggregates; a sphere corresponds to 0.5 (unitless). Source: Westbrook et al. (2008), DOI: 10.1175/2007JAS2315.1."
 
 [snow_flake_size_distribution_coefficient_mu]
 value = 4.36e9
